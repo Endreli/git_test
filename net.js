@@ -1,7 +1,7 @@
 // Kobler mobilene sammen uten konto: krypterte meldinger over åpne MQTT-releer.
 // Romkoden ligger etter # i lenken og sendes aldri til releet. Emnet er en hash av koden, innholdet er AES-GCM.
 (() => {
-  const BROKERS = window.__brokers || ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
+  const BROKERS = window.__brokers || ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
   const LS = { get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* ignorer */ } } };
   const HOST = 'hytte-host-code', LAST = 'hytte-last-code', ROLE = 'hytte-role-v1';
   const rnd = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
@@ -11,7 +11,7 @@
   if (!known && location.hash.length < 12) LS.set(HOST, code);
   const isHost = LS.get(HOST) === code;
   if (isHost) LS.set(ROLE, 'null');
-  else if (LS.get(LAST) !== code) LS.set(ROLE, JSON.stringify({ role: 'player', pid: null }));
+  else if (LS.get(LAST) !== code || !/"player"/.test(LS.get(ROLE) || '')) LS.set(ROLE, JSON.stringify({ role: 'player', pid: null }));
   LS.set(LAST, code);
   history.replaceState(null, '', '#' + code);
   addEventListener('hashchange', () => location.reload());
