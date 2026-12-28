@@ -643,7 +643,7 @@ input.xi-input { flex: 1 1 9rem; max-width: 14rem; min-width: 0; background: rgb
 }
 #net-bar{position:fixed;left:0;right:0;bottom:0;z-index:90;background:var(--gold);color:var(--gold-ink);font-weight:700;text-align:center;padding:.6rem 1rem calc(.6rem + env(safe-area-inset-bottom,0px))}</style>
 <div id="root"></div>
-<script src="vendor/react.js"></script><script src="vendor/react-dom.js"></script><script src="vendor/mqtt.js"></script><script src="net.js?v=2"></script>
+<script src="vendor/react.js"></script><script src="vendor/react-dom.js"></script><script src="vendor/mqtt.js"></script><script src="net.js?v=3"></script>
 <div id="boot">Laster Hytte Championship …</div>
 <noscript><p style="padding:2rem;color:#edf2f8">Appen trenger JavaScript.</p></noscript>
 <script>
@@ -1383,7 +1383,7 @@ var HytteApp = (() => {
     {
       id: "pl26",
       cat: "PL",
-      q: "Hvem kjøpte Chelsea i 2003?",
+      q: "Hvem ble ny eier av Chelsea i 2003?",
       a: "Roman Abramovitsj",
       w: ["Todd Boehly", "Sheikh Mansour", "Malcolm Glazer"]
     },
@@ -1474,7 +1474,7 @@ var HytteApp = (() => {
     {
       id: "cl4",
       cat: "CL",
-      q: "Hvem slo Manchester United i CL-finalen 1999?",
+      q: "Hvilket lag tapte mot Manchester United i CL-finalen 1999?",
       a: "Bayern München",
       w: ["Juventus", "Valencia", "Inter"]
     },
@@ -1530,7 +1530,7 @@ var HytteApp = (() => {
     {
       id: "cl12",
       cat: "CL",
-      q: "Hvilken klubb slo Chelsea i CL-finalen 2021?",
+      q: "Hvilken klubb tapte mot Chelsea i CL-finalen 2021?",
       a: "Manchester City",
       w: ["Real Madrid", "Bayern München", "PSG"]
     },
@@ -2480,7 +2480,7 @@ var HytteApp = (() => {
     }
     for (let l of t) {
       let n = V(l.name).split(" "), r = n[n.length - 1];
-      n.length > 1 && s[r] > 1 && !(l.alias || []).map(V).includes(r) && l.keys.delete(r);
+      l.sharedLast = n.length > 1 && s[r] > 1 ? r : null;
     }
     let a = {};
     for (let l of t) l.first && (a[l.first] = (a[l.first] || 0) + 1);
@@ -2498,12 +2498,24 @@ var HytteApp = (() => {
     }
     return false;
   }
+  let known = null;
+  function otherPlayer(c, team) {
+    if (!known) {
+      known = /* @__PURE__ */ new Set();
+      const names = [...Te.map((p) => p.name), ...Ne.flatMap((f2) => f2.teams.flatMap((t) => t.rows.flatMap((r) => r[1].map((p) => p.name))))];
+      for (const nm of names) {
+        const v = V(nm);
+        known.add(v), known.add(v.split(" ").pop());
+      }
+    }
+    return known.has(c) && !team.some((h) => h.keys.has(c));
+  }
   function $e(e, t, s) {
     let a = ua(e), l = /* @__PURE__ */ new Set(), n = t.map((o) => ({ ...o, match: null, pts: 0, lineOk: false }));
-    for (let o of [true, false])
+    for (let o of [2, 1, 0])
       n.forEach((p) => {
         if (p.match || !V(p.value)) return;
-        let c = V(p.value), i = a.filter((h) => !l.has(h.name) && (o ? h.keys.has(c) : ga(c, h)));
+        let c = V(p.value), i = a.filter((h) => !l.has(h.name) && (o === 2 ? h.keys.has(c) && h.sharedLast !== c : o ? h.keys.has(c) : !otherPlayer(c, a) && ga(c, h)));
         if (!i.length) return;
         let d = i.find((h) => h.line === p.line || h.flex === p.line) || i[0];
         l.add(d.name), p.match = d.name, p.lineOk = d.line === p.line || d.flex === p.line, p.pts = 1 + (s && p.lineOk ? 0.5 : 0);
@@ -6309,6 +6321,11 @@ var HytteApp = (() => {
       )
     );
   }
+  const SPOILS = { pl4: "pl5", pl5: "pl4", pl2: "pl19", pl19: "pl2" };
+  function noSpoilers(list) {
+    const seen = /* @__PURE__ */ new Set();
+    return list.filter((q) => seen.has(SPOILS[q.id]) ? false : (seen.add(q.id), true));
+  }
   function as(e, t, s, a) {
     let l = (c) => [
       ...X(
@@ -6319,7 +6336,7 @@ var HytteApp = (() => {
         c.filter((i) => s.has(i.id)),
         a
       )
-    ], n = l(he.filter((c) => c.cat === "LOK" && e.includes("LOK"))), r = l(he.filter((c) => c.cat !== "LOK" && e.includes(c.cat))), o = e.includes("LOK") ? r.length ? Math.min(n.length, Math.max(1, Math.round(t * 0.25))) : Math.min(n.length, t) : 0, p = Math.min(r.length, t - o);
+    ], n = l(he.filter((c) => c.cat === "LOK" && e.includes("LOK"))), r = noSpoilers(l(he.filter((c) => c.cat !== "LOK" && e.includes(c.cat)))), o = e.includes("LOK") ? r.length ? Math.min(n.length, Math.max(1, Math.round(t * 0.25))) : Math.min(n.length, t) : 0, p = Math.min(r.length, t - o);
     return o + p < t && (o = Math.min(n.length, t - p)), X([...n.slice(0, o), ...r.slice(0, p)], a);
   }
   function ss() {
